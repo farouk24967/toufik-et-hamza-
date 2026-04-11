@@ -3,7 +3,7 @@
    GSAP, 3D Tilt, Cart System, Checkout, etc.
    ═══════════════════════════════════════════════════ */
 
-;(function() {
+; (function () {
     'use strict';
 
     // ── CONFIG ──
@@ -15,6 +15,7 @@
         sliderAutoplay: true,
         sliderInterval: 5000,
         deliveryFee: 600,
+        freeDeliveryMin: 5000,
     };
 
     // ── STATE ──
@@ -39,11 +40,11 @@
         try {
             const saved = localStorage.getItem('prixchoc_cart');
             if (saved) state.cart = JSON.parse(saved);
-        } catch(e) { state.cart = []; }
+        } catch (e) { state.cart = []; }
     }
 
     function saveCart() {
-        try { localStorage.setItem('prixchoc_cart', JSON.stringify(state.cart)); } catch(e) {}
+        try { localStorage.setItem('prixchoc_cart', JSON.stringify(state.cart)); } catch (e) { }
     }
 
     function addToCart(productId, size) {
@@ -217,8 +218,9 @@
                     </div>
                     <div class="cart-summary-row">
                         <span>Livraison</span>
-                        <span>${delivery === 0 ? 'À calculer' : formatPrice(delivery)}</span>
+                        <span class="${delivery === 0 ? 'gold' : ''}">${delivery === 0 ? 'GRATUITE' : formatPrice(delivery)}</span>
                     </div>
+                    ${total < CONFIG.freeDeliveryMin ? `<p class="cart-free-delivery-hint">🚚 Plus que <strong>${formatPrice(CONFIG.freeDeliveryMin - total)}</strong> pour la livraison gratuite !</p>` : ''}
                     <div class="cart-summary-row cart-total-row">
                         <span>Total</span>
                         <span>${formatPrice(total + delivery)}</span>
@@ -315,14 +317,14 @@
                 opt.textContent = w;
                 select.appendChild(opt);
             });
-            
+
             select.addEventListener('change', (e) => {
                 const formId = select.id.startsWith('order') ? 'order' : 'checkout';
                 updateCommunes(formId);
                 updateDeliveryFeeUI(formId);
             });
         });
-        
+
         // Listen for delivery type changes too
         document.querySelectorAll('input[name$="DeliveryType"]').forEach(input => {
             input.addEventListener('change', () => {
@@ -354,18 +356,18 @@
     function getSelectedDeliveryFee(formId) {
         const wilayaSelect = document.getElementById(formId === 'order' ? 'orderWilaya' : 'checkoutWilaya');
         const typeInput = document.querySelector(`input[name="${formId}DeliveryType"]:checked`);
-        
+
         if (!wilayaSelect || !wilayaSelect.value || !typeInput || typeof DELIVERY_PRICES === 'undefined') return 0;
-        
+
         const wilaya = wilayaSelect.value;
         const type = typeInput.value; // 'home' or 'office'
-        
+
         return (DELIVERY_PRICES[wilaya] && DELIVERY_PRICES[wilaya][type]) || 0;
     }
 
     function updateDeliveryFeeUI(formId) {
         const fee = getSelectedDeliveryFee(formId);
-        
+
         if (formId === 'order') {
             const summary = document.getElementById('orderDeliverySummary');
             if (summary) {
@@ -426,7 +428,7 @@
                         status: 'new'
                     })
                 });
-            } catch(err) {}
+            } catch (err) { }
 
             // Send via WhatsApp
             const msg = encodeURIComponent(
@@ -442,7 +444,7 @@
                 `📋 *PRODUITS:*\n${productsList}\n` +
                 `━━━━━━━━━━━━━━━━\n` +
                 `💰 *Sous-total:* ${formatPrice(total)}\n` +
-                `🚚 *Frais Livraison:* ${delivery === 0 ? 'À calculer' : formatPrice(delivery)}\n` +
+                `🚚 *Frais Livraison:* ${delivery === 0 ? 'a partir de votre wilaya' : formatPrice(delivery)}\n` +
                 `💎 *TOTAL:* ${formatPrice(total + delivery)}\n` +
                 `${note ? `\n📝 *Note:* ${note}` : ''}\n` +
                 `\n🏪 ${CONFIG.storeName}`
@@ -520,7 +522,7 @@
                     oldPrice: p.old_price || null,
                     category: p.category || '',
                     image: p.image || '',
-                    sizes: p.sizes ? (typeof p.sizes === 'string' ? p.sizes.split(',').map(s=>s.trim()) : p.sizes) : [],
+                    sizes: p.sizes ? (typeof p.sizes === 'string' ? p.sizes.split(',').map(s => s.trim()) : p.sizes) : [],
                     description: p.description || '',
                     isNew: p.is_new || false,
                     isPopular: p.is_popular || false,
@@ -529,7 +531,7 @@
             } else {
                 loadFallbackProducts();
             }
-        } catch(e) {
+        } catch (e) {
             loadFallbackProducts();
         }
         state.filteredProducts = [...state.products];
@@ -537,22 +539,22 @@
 
     function loadFallbackProducts() {
         state.products = [
-            { id:'1', name:'Nike Air Max 90 Premium', price:12500, oldPrice:15000, category:'chaussures', image:'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80', sizes:['40','41','42','43','44','45'], description:'Sneakers Nike Air Max 90 — confort et style premium.', isNew:false, isPopular:true, isPromo:true },
-            { id:'2', name:'Adidas Ultra Boost Core', price:11000, oldPrice:null, category:'chaussures', image:'https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=600&q=80', sizes:['39','40','41','42','43'], description:'Adidas Ultra Boost pour un confort maximal.', isNew:true, isPopular:true, isPromo:false },
-            { id:'3', name:'Jordan Retro High OG', price:14500, oldPrice:17000, category:'chaussures', image:'https://images.unsplash.com/photo-1556906781-9a412961c28c?w=600&q=80', sizes:['40','41','42','43','44'], description:'Air Jordan Retro — l\'icône du streetwear.', isNew:false, isPopular:true, isPromo:true },
-            { id:'4', name:'New Balance 550 White', price:9800, oldPrice:null, category:'chaussures', image:'https://images.unsplash.com/photo-1539185441755-769473a23570?w=600&q=80', sizes:['39','40','41','42','43','44'], description:'NB 550 blanc — tendance rétro revisitée.', isNew:true, isPopular:false, isPromo:false },
-            { id:'5', name:'Veste Bomber Noire Premium', price:7500, oldPrice:9000, category:'vetements', image:'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600&q=80', sizes:['S','M','L','XL','XXL'], description:'Bomber jacket noir — look street chic garanti.', isNew:false, isPopular:true, isPromo:true },
-            { id:'6', name:'T-Shirt Oversize Essential', price:2800, oldPrice:null, category:'vetements', image:'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80', sizes:['S','M','L','XL'], description:'T-shirt oversize en coton premium.', isNew:true, isPopular:true, isPromo:false },
-            { id:'7', name:'Hoodie Street Classic', price:5500, oldPrice:6500, category:'vetements', image:'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&q=80', sizes:['S','M','L','XL','XXL'], description:'Hoodie streetwear — confort ultime.', isNew:false, isPopular:false, isPromo:true },
-            { id:'8', name:'Pantalon Cargo Slim Fit', price:4800, oldPrice:null, category:'vetements', image:'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=600&q=80', sizes:['S','M','L','XL'], description:'Pantalon cargo coupe slim.', isNew:true, isPopular:false, isPromo:false },
-            { id:'9', name:'Montre Classique Acier Doré', price:6500, oldPrice:8000, category:'accessoires', image:'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=600&q=80', sizes:['Unique'], description:'Montre classique en acier doré.', isNew:false, isPopular:true, isPromo:true },
-            { id:'10', name:'Sac Bandoulière Urban', price:3800, oldPrice:null, category:'accessoires', image:'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80', sizes:['Unique'], description:'Sac bandoulière compact.', isNew:true, isPopular:false, isPromo:false },
-            { id:'11', name:'Lunettes de Soleil Aviator', price:3200, oldPrice:4000, category:'accessoires', image:'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=600&q=80', sizes:['Unique'], description:'Lunettes aviator polarisées.', isNew:false, isPopular:true, isPromo:true },
-            { id:'12', name:'Ceinture Cuir Premium', price:2500, oldPrice:null, category:'accessoires', image:'https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=600&q=80', sizes:['S','M','L','XL'], description:'Ceinture en cuir véritable.', isNew:true, isPopular:false, isPromo:false },
-            { id:'13', name:'Puma RS-X Reinvention', price:10500, oldPrice:12000, category:'chaussures', image:'https://images.unsplash.com/photo-1605348532760-6753d2c43329?w=600&q=80', sizes:['40','41','42','43','44'], description:'Puma RS-X — design futuriste.', isNew:false, isPopular:false, isPromo:true },
-            { id:'14', name:'Chemise Lin Premium', price:4200, oldPrice:null, category:'vetements', image:'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80', sizes:['S','M','L','XL'], description:'Chemise en lin premium pour l\'été.', isNew:true, isPopular:true, isPromo:false },
-            { id:'15', name:'Casquette New Era Black', price:2200, oldPrice:2800, category:'accessoires', image:'https://images.unsplash.com/photo-1588850561407-ed78c334e67a?w=600&q=80', sizes:['M','L'], description:'Casquette New Era — streetwear essentiel.', isNew:false, isPopular:true, isPromo:true },
-            { id:'16', name:'Survêtement Tech Fleece', price:8500, oldPrice:10000, category:'vetements', image:'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&q=80', sizes:['S','M','L','XL','XXL'], description:'Survêtement tech fleece — style urbain.', isNew:true, isPopular:true, isPromo:true },
+            { id: '1', name: 'Nike Air Max 90 Premium', price: 12500, oldPrice: 15000, category: 'chaussures', image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80', sizes: ['40', '41', '42', '43', '44', '45'], description: 'Sneakers Nike Air Max 90 — confort et style premium.', isNew: false, isPopular: true, isPromo: true },
+            { id: '2', name: 'Adidas Ultra Boost Core', price: 11000, oldPrice: null, category: 'chaussures', image: 'https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=600&q=80', sizes: ['39', '40', '41', '42', '43'], description: 'Adidas Ultra Boost pour un confort maximal.', isNew: true, isPopular: true, isPromo: false },
+            { id: '3', name: 'Jordan Retro High OG', price: 14500, oldPrice: 17000, category: 'chaussures', image: 'https://images.unsplash.com/photo-1556906781-9a412961c28c?w=600&q=80', sizes: ['40', '41', '42', '43', '44'], description: 'Air Jordan Retro — l\'icône du streetwear.', isNew: false, isPopular: true, isPromo: true },
+            { id: '4', name: 'New Balance 550 White', price: 9800, oldPrice: null, category: 'chaussures', image: 'https://images.unsplash.com/photo-1539185441755-769473a23570?w=600&q=80', sizes: ['39', '40', '41', '42', '43', '44'], description: 'NB 550 blanc — tendance rétro revisitée.', isNew: true, isPopular: false, isPromo: false },
+            { id: '5', name: 'Veste Bomber Noire Premium', price: 7500, oldPrice: 9000, category: 'vetements', image: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600&q=80', sizes: ['S', 'M', 'L', 'XL', 'XXL'], description: 'Bomber jacket noir — look street chic garanti.', isNew: false, isPopular: true, isPromo: true },
+            { id: '6', name: 'T-Shirt Oversize Essential', price: 2800, oldPrice: null, category: 'vetements', image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80', sizes: ['S', 'M', 'L', 'XL'], description: 'T-shirt oversize en coton premium.', isNew: true, isPopular: true, isPromo: false },
+            { id: '7', name: 'Hoodie Street Classic', price: 5500, oldPrice: 6500, category: 'vetements', image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&q=80', sizes: ['S', 'M', 'L', 'XL', 'XXL'], description: 'Hoodie streetwear — confort ultime.', isNew: false, isPopular: false, isPromo: true },
+            { id: '8', name: 'Pantalon Cargo Slim Fit', price: 4800, oldPrice: null, category: 'vetements', image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=600&q=80', sizes: ['S', 'M', 'L', 'XL'], description: 'Pantalon cargo coupe slim.', isNew: true, isPopular: false, isPromo: false },
+            { id: '9', name: 'Montre Classique Acier Doré', price: 6500, oldPrice: 8000, category: 'accessoires', image: 'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=600&q=80', sizes: ['Unique'], description: 'Montre classique en acier doré.', isNew: false, isPopular: true, isPromo: true },
+            { id: '10', name: 'Sac Bandoulière Urban', price: 3800, oldPrice: null, category: 'accessoires', image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80', sizes: ['Unique'], description: 'Sac bandoulière compact.', isNew: true, isPopular: false, isPromo: false },
+            { id: '11', name: 'Lunettes de Soleil Aviator', price: 3200, oldPrice: 4000, category: 'accessoires', image: 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=600&q=80', sizes: ['Unique'], description: 'Lunettes aviator polarisées.', isNew: false, isPopular: true, isPromo: true },
+            { id: '12', name: 'Ceinture Cuir Premium', price: 2500, oldPrice: null, category: 'accessoires', image: 'https://images.unsplash.com/photo-1624222247344-550fb60583dc?w=600&q=80', sizes: ['S', 'M', 'L', 'XL'], description: 'Ceinture en cuir véritable.', isNew: true, isPopular: false, isPromo: false },
+            { id: '13', name: 'Puma RS-X Reinvention', price: 10500, oldPrice: 12000, category: 'chaussures', image: 'https://images.unsplash.com/photo-1605348532760-6753d2c43329?w=600&q=80', sizes: ['40', '41', '42', '43', '44'], description: 'Puma RS-X — design futuriste.', isNew: false, isPopular: false, isPromo: true },
+            { id: '14', name: 'Chemise Lin Premium', price: 4200, oldPrice: null, category: 'vetements', image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&q=80', sizes: ['S', 'M', 'L', 'XL'], description: 'Chemise en lin premium pour l\'été.', isNew: true, isPopular: true, isPromo: false },
+            { id: '15', name: 'Casquette New Era Black', price: 2200, oldPrice: 2800, category: 'accessoires', image: 'https://images.unsplash.com/photo-1588850561407-ed78c334e67a?w=600&q=80', sizes: ['M', 'L'], description: 'Casquette New Era — streetwear essentiel.', isNew: false, isPopular: true, isPromo: true },
+            { id: '16', name: 'Survêtement Tech Fleece', price: 8500, oldPrice: 10000, category: 'vetements', image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&q=80', sizes: ['S', 'M', 'L', 'XL', 'XXL'], description: 'Survêtement tech fleece — style urbain.', isNew: true, isPopular: true, isPromo: true },
         ];
     }
 
@@ -574,7 +576,7 @@
                 setTimeout(() => {
                     const loader = document.getElementById('loader');
                     loader.classList.add('hide');
-                    
+
                     setTimeout(() => {
                         revealSite();
                     }, 400);
@@ -588,15 +590,15 @@
         state.isSiteRevealed = true;
 
         document.body.classList.remove('loading');
-        
+
         // Final fade into the site
         if (typeof gsap !== 'undefined') {
-            gsap.fromTo(['#navbar', '.hero', '.marquee-section', 'section', 'footer'], 
-                { opacity: 0, y: 30 }, 
+            gsap.fromTo(['#navbar', '.hero', '.marquee-section', 'section', 'footer'],
+                { opacity: 0, y: 30 },
                 { opacity: 1, y: 0, duration: 1.2, stagger: 0.1, ease: 'power3.out' }
             );
         }
-        
+
         initHeroAnimations();
     }
 
@@ -640,10 +642,10 @@
         for (let i = 0; i < count; i++) {
             const p = document.createElement('div');
             p.className = 'particle';
-            p.style.left = Math.random()*100 + '%';
-            p.style.animationDelay = Math.random()*8 + 's';
-            p.style.animationDuration = (Math.random()*6+6) + 's';
-            p.style.width = p.style.height = (Math.random()*3+1) + 'px';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDelay = Math.random() * 8 + 's';
+            p.style.animationDuration = (Math.random() * 6 + 6) + 's';
+            p.style.width = p.style.height = (Math.random() * 3 + 1) + 'px';
             container.appendChild(p);
         }
     }
@@ -739,25 +741,27 @@
         if (typeof gsap === 'undefined') return;
         gsap.registerPlugin(ScrollTrigger);
 
-        const tl = gsap.timeline({ defaults: { ease: 'power3.out' }});
-        tl.fromTo('.hero-badge', { opacity:0, y:30 }, { opacity:1, y:0, duration:0.8 })
-          .fromTo('.title-line:nth-child(1)', { opacity:0, y:60, skewY:3 }, { opacity:1, y:0, skewY:0, duration:0.9 }, '-=0.3')
-          .fromTo('.title-line:nth-child(2)', { opacity:0, y:60, skewY:3 }, { opacity:1, y:0, skewY:0, duration:0.9 }, '-=0.5')
-          .fromTo('.title-line:nth-child(3)', { opacity:0, y:60, skewY:3 }, { opacity:1, y:0, skewY:0, duration:0.9 }, '-=0.5')
-          .fromTo('.hero-desc', { opacity:0, y:30 }, { opacity:1, y:0, duration:0.7 }, '-=0.4')
-          .fromTo('.hero-actions .btn', { opacity:0, y:20 }, { opacity:1, y:0, duration:0.5, stagger:0.15 }, '-=0.3')
-          .fromTo('.hero-stats .stat', { opacity:0, y:20 }, { opacity:1, y:0, duration:0.5, stagger:0.1 }, '-=0.3')
-          .fromTo('.hero-stats .stat-divider', { opacity:0, scaleY:0 }, { opacity:1, scaleY:1, duration:0.4, stagger:0.1 }, '-=0.4');
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.fromTo('.hero-badge', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8 })
+            .fromTo('.title-line:nth-child(1)', { opacity: 0, y: 60, skewY: 3 }, { opacity: 1, y: 0, skewY: 0, duration: 0.9 }, '-=0.3')
+            .fromTo('.title-line:nth-child(2)', { opacity: 0, y: 60, skewY: 3 }, { opacity: 1, y: 0, skewY: 0, duration: 0.9 }, '-=0.5')
+            .fromTo('.title-line:nth-child(3)', { opacity: 0, y: 60, skewY: 3 }, { opacity: 1, y: 0, skewY: 0, duration: 0.9 }, '-=0.5')
+            .fromTo('.hero-desc', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7 }, '-=0.4')
+            .fromTo('.hero-actions .btn', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.15 }, '-=0.3')
+            .fromTo('.hero-stats .stat', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.1 }, '-=0.3')
+            .fromTo('.hero-stats .stat-divider', { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.4, stagger: 0.1 }, '-=0.4');
 
         document.querySelectorAll('.stat-num[data-count]').forEach(el => {
             const target = parseInt(el.getAttribute('data-count'));
-            gsap.to(el, { textContent: target, duration:2, ease:'power2.out', snap:{ textContent:1 }, delay:1.5,
-                scrollTrigger: { trigger:el, start:'top 90%', once:true }
+            gsap.to(el, {
+                textContent: target, duration: 2, ease: 'power2.out', snap: { textContent: 1 }, delay: 1.5,
+                scrollTrigger: { trigger: el, start: 'top 90%', once: true }
             });
         });
 
-        gsap.to('.hero-content', { y:100, opacity:0.3, ease:'none',
-            scrollTrigger: { trigger:'.hero', start:'top top', end:'bottom top', scrub:1 }
+        gsap.to('.hero-content', {
+            y: 100, opacity: 0.3, ease: 'none',
+            scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1 }
         });
     }
 
@@ -774,9 +778,9 @@
         gsap.utils.toArray('.section').forEach(section => {
             const cards = section.querySelectorAll('.product-card');
             if (cards.length === 0) return;
-            gsap.fromTo(cards, { opacity:0, y:50 }, {
-                opacity:1, y:0, duration:0.7, stagger:0.1, ease:'power2.out',
-                scrollTrigger: { trigger:section, start:'top 75%', once:true }
+            gsap.fromTo(cards, { opacity: 0, y: 50 }, {
+                opacity: 1, y: 0, duration: 0.7, stagger: 0.1, ease: 'power2.out',
+                scrollTrigger: { trigger: section, start: 'top 75%', once: true }
             });
         });
     }
@@ -797,20 +801,20 @@
             el.appendChild(glareEl);
             el._glareInner = glareInner;
 
-            el.addEventListener('mouseenter', function() {
+            el.addEventListener('mouseenter', function () {
                 this.style.transition = `transform ${spd}ms cubic-bezier(0.03,0.98,0.52,0.99)`;
             });
-            el.addEventListener('mousemove', function(e) {
+            el.addEventListener('mousemove', function (e) {
                 const r = this.getBoundingClientRect();
                 const x = e.clientX - r.left, y = e.clientY - r.top;
-                const cx = r.width/2, cy = r.height/2;
-                this.style.transform = `perspective(${persp}px) rotateX(${((y-cy)/cy)*-maxT}deg) rotateY(${((x-cx)/cx)*maxT}deg) scale3d(1.02,1.02,1.02)`;
+                const cx = r.width / 2, cy = r.height / 2;
+                this.style.transform = `perspective(${persp}px) rotateX(${((y - cy) / cy) * -maxT}deg) rotateY(${((x - cx) / cx) * maxT}deg) scale3d(1.02,1.02,1.02)`;
                 if (this._glareInner) {
-                    this._glareInner.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(y-cy,x-cx)*(180/Math.PI)+180}deg)`;
+                    this._glareInner.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(y - cy, x - cx) * (180 / Math.PI) + 180}deg)`;
                     this._glareInner.style.opacity = '1';
                 }
             });
-            el.addEventListener('mouseleave', function() {
+            el.addEventListener('mouseleave', function () {
                 this.style.transition = `transform ${spd}ms cubic-bezier(0.03,0.98,0.52,0.99)`;
                 this.style.transform = `perspective(${persp}px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)`;
                 if (this._glareInner) this._glareInner.style.opacity = '0';
@@ -825,7 +829,7 @@
         if (product.isPopular) badges.push('<span class="card-badge popular">POPULAIRE</span>');
         if (product.isPromo) badges.push('<span class="card-badge promo">PROMO</span>');
 
-        const sizesHTML = product.sizes.slice(0,5).map(s => `<span class="card-size">${s}</span>`).join('');
+        const sizesHTML = product.sizes.slice(0, 5).map(s => `<span class="card-size">${s}</span>`).join('');
         const oldPriceHTML = product.oldPrice ? `<span class="old">${formatPrice(product.oldPrice)}</span>` : '';
 
         const defaultSize = product.sizes.length === 1 ? product.sizes[0] : '';
@@ -879,7 +883,7 @@
     function renderNewProducts() { renderSlider('newTrack', state.products.filter(p => p.isNew)); }
 
     function updateCategoryCounts() {
-        const cats = { chaussures:0, vetements:0, accessoires:0 };
+        const cats = { chaussures: 0, vetements: 0, accessoires: 0 };
         state.products.forEach(p => { if (cats[p.category] !== undefined) cats[p.category]++; });
         document.querySelectorAll('.category-card').forEach(card => {
             const countEl = card.querySelector('.category-count');
@@ -894,8 +898,8 @@
         state.filteredProducts = category === 'all' ? [...state.products] : state.products.filter(p => p.category === category);
         renderProducts();
         if (typeof gsap !== 'undefined') {
-            gsap.fromTo('#productsGrid .product-card', { opacity:0, y:30, scale:0.95 },
-                { opacity:1, y:0, scale:1, duration:0.5, stagger:0.07, ease:'power2.out' });
+            gsap.fromTo('#productsGrid .product-card', { opacity: 0, y: 30, scale: 0.95 },
+                { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.07, ease: 'power2.out' });
         }
     }
 
@@ -930,9 +934,9 @@
                 state.currentPage++;
                 renderProducts();
                 if (typeof gsap !== 'undefined') {
-                    const start = (state.currentPage-1)*CONFIG.productsPerPage;
+                    const start = (state.currentPage - 1) * CONFIG.productsPerPage;
                     gsap.fromTo(Array.from(document.querySelectorAll('#productsGrid .product-card')).slice(start),
-                        { opacity:0, y:40 }, { opacity:1, y:0, duration:0.6, stagger:0.08, ease:'power2.out' });
+                        { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.08, ease: 'power2.out' });
                 }
             });
         }
@@ -950,19 +954,19 @@
 
         function cardW() { const c = track.querySelector('.product-card'); return c ? c.offsetWidth + 24 : 324; }
         function maxI() { const v = Math.floor(track.parentElement.offsetWidth / cardW()); return Math.max(0, track.querySelectorAll('.product-card').length - v); }
-        function slide(d) { index = Math.max(0, Math.min(index+d, maxI())); track.style.transform = `translateX(-${index*cardW()}px)`; }
+        function slide(d) { index = Math.max(0, Math.min(index + d, maxI())); track.style.transform = `translateX(-${index * cardW()}px)`; }
 
         if (prevBtn) prevBtn.addEventListener('click', () => slide(-1));
         if (nextBtn) nextBtn.addEventListener('click', () => slide(1));
 
         let startX = 0, dragging = false;
         track.addEventListener('touchstart', e => { startX = e.touches[0].clientX; dragging = true; }, { passive: true });
-        track.addEventListener('touchend', e => { if (!dragging) return; dragging = false; const d = startX - e.changedTouches[0].clientX; if (Math.abs(d)>50) slide(d>0?1:-1); }, { passive: true });
+        track.addEventListener('touchend', e => { if (!dragging) return; dragging = false; const d = startX - e.changedTouches[0].clientX; if (Math.abs(d) > 50) slide(d > 0 ? 1 : -1); }, { passive: true });
 
         if (CONFIG.sliderAutoplay) {
             let timer = setInterval(() => { if (index >= maxI()) index = -1; slide(1); }, CONFIG.sliderInterval);
             track.parentElement.addEventListener('mouseenter', () => clearInterval(timer));
-            track.parentElement.addEventListener('mouseleave', () => { timer = setInterval(() => { if (index >= maxI()) index=-1; slide(1); }, CONFIG.sliderInterval); });
+            track.parentElement.addEventListener('mouseleave', () => { timer = setInterval(() => { if (index >= maxI()) index = -1; slide(1); }, CONFIG.sliderInterval); });
         }
     }
 
@@ -983,7 +987,7 @@
 
         const sizesContainer = document.getElementById('modalSizes');
         sizesContainer.innerHTML = '<p style="font-size:0.8rem;color:var(--gray-400);margin-bottom:8px;">Tailles disponibles :</p>' +
-            product.sizes.map((s, i) => `<button class="modal-size-btn ${i===0?'active':''}" data-size="${s}">${s}</button>`).join('');
+            product.sizes.map((s, i) => `<button class="modal-size-btn ${i === 0 ? 'active' : ''}" data-size="${s}">${s}</button>`).join('');
 
         sizesContainer.querySelectorAll('.modal-size-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -1028,13 +1032,13 @@
         const btn = document.getElementById('backToTop');
         if (!btn) return;
         window.addEventListener('scroll', () => btn.classList.toggle('show', window.scrollY > 500));
-        btn.addEventListener('click', () => window.scrollTo({ top:0, behavior:'smooth' }));
+        btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     }
 
     // ═══════════════ UTILITIES ═══════════════
     function formatPrice(price) { return new Intl.NumberFormat('fr-DZ').format(price) + ' DA'; }
     function getCategoryLabel(cat) {
-        return { chaussures:'Chaussures Homme', vetements:'Vêtements Homme', accessoires:'Accessoires' }[cat] || cat;
+        return { chaussures: 'Chaussures Homme', vetements: 'Vêtements Homme', accessoires: 'Accessoires' }[cat] || cat;
     }
 
     // ═══════════════ INIT ═══════════════
