@@ -77,6 +77,15 @@ body.loading {
     height: 100vh;
 }
 
+body.loading #navbar,
+body.loading .hero,
+body.loading .marquee-section,
+body.loading section,
+body.loading footer {
+    opacity: 0;
+    visibility: hidden;
+}
+
 img { max-width: 100%; display: block; }
 a { text-decoration: none; color: inherit; }
 ul { list-style: none; }
@@ -2330,4 +2339,77 @@ input, select, textarea { font-family: inherit; }
     .checkout-close { top: 12px; right: 12px; }
     .toast-container { top: 80px; right: 12px; left: 12px; }
     .toast { max-width: 100%; }
+}
+
+/* ═══════════════ DELIVERY CUSTOM STYLES ═══════════════ */
+.delivery-options {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.delivery-option {
+    flex: 1;
+    cursor: pointer;
+}
+
+.delivery-option input[type="radio"] {
+    display: none;
+}
+
+.delivery-option .option-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--gray-400);
+}
+
+.delivery-option .option-content i {
+    font-size: 1.2rem;
+}
+
+.delivery-option .option-content span {
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.delivery-option input[type="radio"]:checked + .option-content {
+    background: rgba(201, 168, 76, 0.1);
+    border-color: var(--gold);
+    color: var(--gold);
+    box-shadow: 0 4px 15px rgba(201, 168, 76, 0.15);
+}
+
+.delivery-summary-row {
+    margin: 15px 0;
+}
+
+.fee-badge {
+    background: rgba(201, 168, 76, 0.1);
+    border: 1px dashed var(--gold);
+    color: var(--gold);
+    padding: 10px 15px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-accent);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.fee-value {
+    font-size: 1.1rem;
+}
+
+.checkout-summary-box .cart-summary-row.gold {
+    border-top: 1px solid var(--glass-border);
+    margin-top: 10px;
+    padding-top: 10px;
 }

@@ -27,7 +27,9 @@
         currentPage: 1,
         lastScroll: 0,
         isLoaded: false,
+        isSiteRevealed: false,
         selectedModalSize: null,
+        deliveryFee: 0,
     };
 
     // ═══════════════════════════════════════
@@ -277,7 +279,7 @@
 
         // Update summary
         const total = getCartTotal();
-        const delivery = total >= CONFIG.freeDeliveryMin ? 0 : CONFIG.deliveryFee;
+        const delivery = getSelectedDeliveryFee('checkout');
         const summaryEl = document.getElementById('checkoutSummary');
         if (summaryEl) {
             summaryEl.innerHTML = `
@@ -287,9 +289,9 @@
                 </div>
                 <div class="cart-summary-row">
                     <span>Livraison</span>
-                    <span class="${delivery === 0 ? 'gold' : ''}">${delivery === 0 ? 'GRATUITE' : formatPrice(delivery)}</span>
+                    <span class="${delivery === 0 ? 'gold' : ''}">${delivery === 0 ? 'À calculer' : formatPrice(delivery)}</span>
                 </div>
-                <div class="cart-summary-row cart-total-row">
+                <div class="cart-summary-row cart-total-row gold">
                     <span>Total à payer</span>
                     <span>${formatPrice(total + delivery)}</span>
                 </div>
@@ -304,22 +306,37 @@
     }
 
     function populateWilayas() {
-        const wilayaSelect = document.getElementById('checkoutWilaya');
-        if (!wilayaSelect || wilayaSelect.options.length > 1) return;
+        const selects = document.querySelectorAll('.dynamic-wilaya');
+        if (selects.length === 0 || typeof ALGERIA_WILAYAS === 'undefined') return;
 
-        if (typeof ALGERIA_WILAYAS === 'undefined') return;
-
-        Object.keys(ALGERIA_WILAYAS).forEach(w => {
-            const opt = document.createElement('option');
-            opt.value = w;
-            opt.textContent = w;
-            wilayaSelect.appendChild(opt);
+        selects.forEach(select => {
+            if (select.options.length > 1) return;
+            Object.keys(ALGERIA_WILAYAS).forEach(w => {
+                const opt = document.createElement('option');
+                opt.value = w;
+                opt.textContent = w;
+                select.appendChild(opt);
+            });
+            
+            select.addEventListener('change', (e) => {
+                const formId = select.id.startsWith('order') ? 'order' : 'checkout';
+                updateCommunes(formId);
+                updateDeliveryFeeUI(formId);
+            });
+        });
+        
+        // Listen for delivery type changes too
+        document.querySelectorAll('input[name$="DeliveryType"]').forEach(input => {
+            input.addEventListener('change', () => {
+                const formId = input.name.startsWith('order') ? 'order' : 'checkout';
+                updateDeliveryFeeUI(formId);
+            });
         });
     }
 
-    function updateCommunes() {
-        const wilayaSelect = document.getElementById('checkoutWilaya');
-        const communeSelect = document.getElementById('checkoutCommune');
+    function updateCommunes(formId) {
+        const wilayaSelect = document.getElementById(formId === 'order' ? 'orderWilaya' : 'checkoutWilaya');
+        const communeSelect = document.getElementById(formId === 'order' ? 'orderCommune' : 'checkoutCommune');
         if (!wilayaSelect || !communeSelect) return;
 
         communeSelect.innerHTML = '<option value="">Sélectionner une commune</option>';
@@ -334,6 +351,32 @@
             opt.textContent = c;
             communeSelect.appendChild(opt);
         });
+    }
+
+    function getSelectedDeliveryFee(formId) {
+        const wilayaSelect = document.getElementById(formId === 'order' ? 'orderWilaya' : 'checkoutWilaya');
+        const typeInput = document.querySelector(`input[name="${formId}DeliveryType"]:checked`);
+        
+        if (!wilayaSelect || !wilayaSelect.value || !typeInput || typeof DELIVERY_PRICES === 'undefined') return 0;
+        
+        const wilaya = wilayaSelect.value;
+        const type = typeInput.value; // 'home' or 'office'
+        
+        return (DELIVERY_PRICES[wilaya] && DELIVERY_PRICES[wilaya][type]) || 0;
+    }
+
+    function updateDeliveryFeeUI(formId) {
+        const fee = getSelectedDeliveryFee(formId);
+        
+        if (formId === 'order') {
+            const summary = document.getElementById('orderDeliverySummary');
+            if (summary) {
+                summary.style.display = fee > 0 ? 'block' : 'none';
+                summary.querySelector('.fee-value').textContent = formatPrice(fee);
+            }
+        } else {
+            renderCheckoutProducts(); // This will rebuild the summary with the correct fee
+        }
     }
 
     function initCheckoutForm() {
@@ -367,7 +410,9 @@
             ).join('\n');
 
             const total = getCartTotal();
-            const delivery = total >= CONFIG.freeDeliveryMin ? 0 : CONFIG.deliveryFee;
+            const delivery = getSelectedDeliveryFee('checkout');
+            const typeInput = document.querySelector('input[name="checkoutDeliveryType"]:checked');
+            const typeLabel = typeInput.value === 'home' ? 'À Domicile' : 'Bureau / Stop-Desk';
 
             // Save to Table API
             try {
@@ -379,7 +424,7 @@
                         client_phone: phone,
                         product_name: state.cart.map(i => `${i.name} (x${i.qty})`).join(', '),
                         size: state.cart.map(i => i.size).join(', '),
-                        note: `Wilaya: ${wilaya} | Commune: ${commune} | Adresse: ${adresse} | Note: ${note}`,
+                        note: `Type: ${typeLabel} | Wilaya: ${wilaya} | Commune: ${commune} | Adresse: ${adresse} | Note: ${note}`,
                         status: 'new'
                     })
                 });
@@ -393,12 +438,13 @@
                 `📱 *Tél:* ${phone}\n` +
                 `📍 *Wilaya:* ${wilaya}\n` +
                 `🏘️ *Commune:* ${commune}\n` +
+                `🚚 *Type:* ${typeLabel}\n` +
                 `${adresse ? `🏠 *Adresse:* ${adresse}\n` : ''}` +
                 `━━━━━━━━━━━━━━━━\n` +
                 `📋 *PRODUITS:*\n${productsList}\n` +
                 `━━━━━━━━━━━━━━━━\n` +
                 `💰 *Sous-total:* ${formatPrice(total)}\n` +
-                `🚚 *Livraison:* ${delivery === 0 ? 'GRATUITE' : formatPrice(delivery)}\n` +
+                `🚚 *Frais Livraison:* ${delivery === 0 ? 'GRATUITE' : formatPrice(delivery)}\n` +
                 `💎 *TOTAL:* ${formatPrice(total + delivery)}\n` +
                 `${note ? `\n📝 *Note:* ${note}` : ''}\n` +
                 `\n🏪 ${CONFIG.storeName}`
@@ -414,6 +460,52 @@
                 document.getElementById('checkoutSuccess').classList.remove('show');
                 closeCheckout();
             }, 4000);
+        });
+    }
+
+    function initOrderForm() {
+        const form = document.getElementById('orderForm');
+        if (!form) return;
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('clientName').value.trim();
+            const phone = document.getElementById('clientPhone').value.trim();
+            const product = document.getElementById('clientProduct').value.trim();
+            const wilaya = document.getElementById('orderWilaya').value;
+            const commune = document.getElementById('orderCommune').value;
+            const size = document.getElementById('clientSize').value.trim();
+            const note = document.getElementById('clientNote').value.trim();
+            const typeInput = document.querySelector('input[name="orderDeliveryType"]:checked');
+            const typeLabel = typeInput.value === 'home' ? 'À Domicile' : 'Bureau / Stop-Desk';
+            const delivery = getSelectedDeliveryFee('order');
+
+            if (!name || !phone || !product || !wilaya || !commune) {
+                showToast('⚠️ Veuillez remplir tous les champs obligatoires', 'warning');
+                return;
+            }
+
+            const msg = encodeURIComponent(
+                `🛍️ *NOUVELLE COMMANDE (Contact)*\n` +
+                `━━━━━━━━━━━━━━━━\n` +
+                `👤 *Client:* ${name}\n` +
+                `📱 *Tél:* ${phone}\n` +
+                `📦 *Produit:* ${product}\n` +
+                `${size ? `📏 *Taille:* ${size}\n` : ''}` +
+                `📍 *Wilaya:* ${wilaya}\n` +
+                `🏘️ *Commune:* ${commune}\n` +
+                `🚚 *Type:* ${typeLabel}\n` +
+                `💰 *Livraison:* ${formatPrice(delivery)}\n` +
+                `${note ? `📝 *Note:* ${note}\n` : ''}` +
+                `━━━━━━━━━━━━━━━━\n` +
+                `\n🏪 ${CONFIG.storeName}`
+            );
+
+            window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${msg}`, '_blank');
+            form.reset();
+            document.getElementById('formSuccess').classList.add('show');
+            setTimeout(() => document.getElementById('formSuccess').classList.remove('show'), 4000);
         });
     }
 
@@ -484,12 +576,30 @@
                 setTimeout(() => {
                     const loader = document.getElementById('loader');
                     loader.classList.add('hide');
-                    document.body.classList.remove('loading');
-                    state.isLoaded = true;
-                    initHeroAnimations();
+                    
+                    setTimeout(() => {
+                        revealSite();
+                    }, 400);
                 }, 400);
             }
         }, 80);
+    }
+
+    function revealSite() {
+        if (state.isSiteRevealed) return;
+        state.isSiteRevealed = true;
+
+        document.body.classList.remove('loading');
+        
+        // Final fade into the site
+        if (typeof gsap !== 'undefined') {
+            gsap.fromTo(['#navbar', '.hero', '.marquee-section', 'section', 'footer'], 
+                { opacity: 0, y: 30 }, 
+                { opacity: 1, y: 0, duration: 1.2, stagger: 0.1, ease: 'power3.out' }
+            );
+        }
+        
+        initHeroAnimations();
     }
 
     // ═══════════════ CUSTOM CURSOR ═══════════════
@@ -947,6 +1057,8 @@
         initSliders();
         initModal();
         initCheckoutForm();
+        initOrderForm();
+        populateWilayas();
         initBackToTop();
         initCursor();
 
