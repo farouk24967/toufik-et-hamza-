@@ -8,14 +8,13 @@
 
     // ── CONFIG ──
     const CONFIG = {
-        whatsappNumber: '213000000000',
+        whatsappNumber: '213772810956',
         storeName: 'Prix Choc Toufik & Hamza',
         storeLocation: 'Béni Saf, Algérie',
         productsPerPage: 8,
         sliderAutoplay: true,
         sliderInterval: 5000,
         deliveryFee: 600,
-        freeDeliveryMin: 5000,
     };
 
     // ── STATE ──
@@ -218,9 +217,8 @@
                     </div>
                     <div class="cart-summary-row">
                         <span>Livraison</span>
-                        <span class="${delivery === 0 ? 'gold' : ''}">${delivery === 0 ? 'GRATUITE' : formatPrice(delivery)}</span>
+                        <span>${delivery === 0 ? 'À calculer' : formatPrice(delivery)}</span>
                     </div>
-                    ${total < CONFIG.freeDeliveryMin ? `<p class="cart-free-delivery-hint">🚚 Plus que <strong>${formatPrice(CONFIG.freeDeliveryMin - total)}</strong> pour la livraison gratuite !</p>` : ''}
                     <div class="cart-summary-row cart-total-row">
                         <span>Total</span>
                         <span>${formatPrice(total + delivery)}</span>
@@ -444,7 +442,7 @@
                 `📋 *PRODUITS:*\n${productsList}\n` +
                 `━━━━━━━━━━━━━━━━\n` +
                 `💰 *Sous-total:* ${formatPrice(total)}\n` +
-                `🚚 *Frais Livraison:* ${delivery === 0 ? 'GRATUITE' : formatPrice(delivery)}\n` +
+                `🚚 *Frais Livraison:* ${delivery === 0 ? 'À calculer' : formatPrice(delivery)}\n` +
                 `💎 *TOTAL:* ${formatPrice(total + delivery)}\n` +
                 `${note ? `\n📝 *Note:* ${note}` : ''}\n` +
                 `\n🏪 ${CONFIG.storeName}`
