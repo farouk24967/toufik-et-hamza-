@@ -416,7 +416,8 @@
 
             // Save to Table API
             try {
-                await fetch('tables/orders', {
+            // Ligne ~419 (envoi des commandes)
+await fetch('https://prixchoc-admin.lovable.app/api/public/storefront/orders', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -513,7 +514,8 @@
     async function loadProducts() {
         try {
             const res = await fetch('tables/products?limit=100');
-            const json = await res.json();
+          // Ligne ~517 (chargement des produits)
+const res = await fetch('https://prixchoc-admin.lovable.app/api/public/storefront/products');
             if (json.data && json.data.length > 0) {
                 state.products = json.data.map(p => ({
                     id: p.id,
