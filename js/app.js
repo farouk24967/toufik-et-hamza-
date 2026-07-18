@@ -513,9 +513,8 @@ await fetch('https://prixchoc-admin.lovable.app/api/public/storefront/orders', {
     // ═══════════════ PRODUCTS DATA ═══════════════
     async function loadProducts() {
         try {
-            const res = await fetch('tables/products?limit=100');
-          // Ligne ~517 (chargement des produits)
-const res = await fetch('https://prixchoc-admin.lovable.app/api/public/storefront/products');
+                        const res = await fetch('https://prixchoc-admin.lovable.app/api/public/storefront/products');
+
             if (json.data && json.data.length > 0) {
                 state.products = json.data.map(p => ({
                     id: p.id,
